@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clinic Patient Manager</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+    </svg>
+    <h1>Clinic Patient Manager</h1>
+    <form action="/backup" method="POST" style="margin-left: auto;">
+        <button type="submit" class="btn btn-backup">Backup Now</button>
+    </form>
+</header>
+
+<div class="container">
+
+    <!-- ── Add Patient Form ── -->
+    <aside>
+        <div class="card">
+            <p class="card-title">Add New Patient</p>
+            <form action="/add-patient" method="POST" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label>Patient Photo</label>
+                    <div class="photo-upload-wrapper">
+                        <input type="image"
+                               id="photo-preview"
+                               src=""
+                               alt="Patient photo"
+                               class="photo-preview-input">
+                        <input type="file" id="photo-file" name="photo" accept="image/*" hidden>
+                        <span class="photo-hint" id="photo-hint">Click to upload a photo</span>
+                        <button type="button" class="photo-change-link" id="photo-change-btn" hidden>Change photo</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" name="name" placeholder="e.g. Ahmed Hassan" required>
+                </div>
+                <div class="form-group">
+                    <label for="age">Age</label>
+                    <input type="number" id="age" name="age" placeholder="e.g. 34" min="0" max="150" required>
+                </div>
+                <div class="form-group">
+                    <label for="phone_number">Phone Number</label>
+                    <input type="tel" id="phone_number" name="phone_number" placeholder="e.g. 01012345678" required>
+                </div>
+                <div class="form-group">
+                    <label for="injury">Injury</label>
+                    <input type="text" id="injury" name="injury" placeholder="e.g. Fractured wrist" required>
+                </div>
+                <div class="form-group">
+                    <label for="injury_cause">Injury Cause</label>
+                    <textarea id="injury_cause" name="injury_cause" placeholder="Describe how the injury occurred..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Patient</button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- ── Patient List ── -->
+    <main>
+        <div class="card">
+            <div class="patients-header">
+                <p class="card-title">Patients</p>
+                <span class="count-badge">{{ patients | length }}</span>
+            </div>
+
+            {% if patients %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Photo</th>
+                            <th>Name</th>
+                            <th>Age</th>
+                            <th>Phone</th>
+                            <th>Injury</th>
+                            <th>Injury Cause</th>
+                            <th>Recorded At</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for patient in patients %}
+                        <tr>
+                            <td class="col-photo">
+                                {% if patient.photo %}
+                                <img src="{{ url_for('static', filename='uploads/' + patient.photo) }}" class="patient-avatar" alt="{{ patient.name }}">
+                                {% else %}
+                                <span class="patient-avatar-placeholder">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/>
+                                    </svg>
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="col-name">{{ patient.name }}</td>
+                            <td>{{ patient.age }}</td>
+                            <td>{{ patient.phone_number }}</td>
+                            <td><span class="injury-tag">{{ patient.injury }}</span></td>
+                            <td class="col-cause">{{ patient.injury_cause }}</td>
+                            <td class="col-date">{{ patient.recorded_at }}</td>
+                            <td>
+                                <div class="row-actions">
+                                    <button
+                                        type="button"
+                                        class="btn btn-edit"
+                                        data-id="{{ patient.patient_id }}"
+                                        data-name="{{ patient.name | e }}"
+                                        data-age="{{ patient.age }}"
+                                        data-phone="{{ patient.phone_number | e }}"
+                                        data-injury="{{ patient.injury | e }}"
+                                        data-cause="{{ patient.injury_cause | e }}"
+                                        data-photo="{{ patient.photo or '' }}"
+                                    >Edit</button>
+                                    <form action="/remove-patient" method="POST">
+                                        <input type="hidden" name="patient_id" value="{{ patient.patient_id }}">
+                                        <button
+                                            type="submit"
+                                            class="btn btn-danger"
+                                            onclick="return confirm('Remove this patient?')"
+                                        >Remove</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                </div>
+                <p>No patients recorded yet.<br>Add your first patient using the form.</p>
+            </div>
+            {% endif %}
+
+        </div>
+    </main>
+
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal">
+        <div class="modal-header">
+            <p class="card-title">Edit Patient</p>
+            <button class="modal-close" id="closeModal">&times;</button>
+        </div>
+        <form action="/update-patient" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="patient_id" id="edit-patient-id">
+            <div class="form-group">
+                <label>Patient Photo</label>
+                <div class="photo-upload-wrapper">
+                    <input type="image"
+                           id="edit-photo-preview"
+                           src=""
+                           alt="Patient photo"
+                           class="photo-preview-input">
+                    <input type="file" id="edit-photo-file" name="photo" accept="image/*" hidden>
+                    <span class="photo-hint" id="edit-photo-hint">Click to upload a photo</span>
+                    <button type="button" class="photo-change-link" id="edit-photo-change-btn" hidden>Change photo</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="edit-name">Full Name</label>
+                <input type="text" id="edit-name" name="name" required>
+            </div>
+            <div class="form-group">
+                <label for="edit-age">Age</label>
+                <input type="number" id="edit-age" name="age" min="0" max="150" required>
+            </div>
+            <div class="form-group">
+                <label for="edit-phone">Phone Number</label>
+                <input type="tel" id="edit-phone" name="phone_number" required>
+            </div>
+            <div class="form-group">
+                <label for="edit-injury">Injury</label>
+                <input type="text" id="edit-injury" name="injury" required>
+            </div>
+            <div class="form-group">
+                <label for="edit-cause">Injury Cause</label>
+                <textarea id="edit-cause" name="injury_cause" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+        </form>
+    </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox-overlay" id="lightbox">
+    <button class="lightbox-close" id="lightboxClose">&times;</button>
+    <img id="lightbox-img" src="" alt="Patient photo">
+</div>
+
+<script>
+    const PLACEHOLDER_SRC = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 24 24' fill='%23e2e8f0' stroke='%2394a3b8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8'/%3E%3C/svg%3E";
+
+    // ── Lightbox ──
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+
+    function openLightbox(src) {
+        lightboxImg.src = src;
+        lightbox.classList.add('active');
+    }
+
+    document.getElementById('lightboxClose').addEventListener('click', () => lightbox.classList.remove('active'));
+    lightbox.addEventListener('click', e => { if (e.target === lightbox) lightbox.classList.remove('active'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') lightbox.classList.remove('active'); });
+
+    // ── Table photo thumbnails → fullscreen ──
+    document.querySelectorAll('.patient-avatar').forEach(img => {
+        img.addEventListener('click', () => openLightbox(img.src));
+    });
+
+    // ── Photo upload inputs ──
+    function setupPhotoInput(previewId, fileId, hintId, changeBtnId) {
+        const preview = document.getElementById(previewId);
+        const fileInput = document.getElementById(fileId);
+        const hint = document.getElementById(hintId);
+        const changeBtn = document.getElementById(changeBtnId);
+        let hasPhoto = false;
+
+        preview.src = PLACEHOLDER_SRC;
+
+        function setPhoto(src) {
+            preview.src = src || PLACEHOLDER_SRC;
+            hasPhoto = !!src;
+            hint.textContent = hasPhoto ? 'Click to view fullscreen' : 'Click to upload a photo';
+            changeBtn.hidden = !hasPhoto;
+        }
+
+        preview.addEventListener('click', e => {
+            e.preventDefault();
+            if (hasPhoto) {
+                openLightbox(preview.src);
+            } else {
+                fileInput.click();
+            }
+        });
+
+        changeBtn.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => setPhoto(e.target.result);
+                reader.readAsDataURL(fileInput.files[0]);
+            }
+        });
+
+        return { setPhoto };
+    }
+
+    const addPhoto = setupPhotoInput('photo-preview', 'photo-file', 'photo-hint', 'photo-change-btn');
+    const editPhoto = setupPhotoInput('edit-photo-preview', 'edit-photo-file', 'edit-photo-hint', 'edit-photo-change-btn');
+
+    // ── Edit modal ──
+    const modal = document.getElementById('editModal');
+    const closeBtn = document.getElementById('closeModal');
+
+    document.querySelectorAll('.btn-edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.getElementById('edit-patient-id').value = btn.dataset.id;
+            document.getElementById('edit-name').value = btn.dataset.name;
+            document.getElementById('edit-age').value = btn.dataset.age;
+            document.getElementById('edit-phone').value = btn.dataset.phone;
+            document.getElementById('edit-injury').value = btn.dataset.injury;
+            document.getElementById('edit-cause').value = btn.dataset.cause;
+            const photo = btn.dataset.photo;
+            editPhoto.setPhoto(photo ? `/static/uploads/${photo}` : null);
+            document.getElementById('edit-photo-file').value = '';
+            modal.classList.add('active');
+        });
+    });
+
+    closeBtn.addEventListener('click', () => modal.classList.remove('active'));
+    modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('active'); });
+</script>
+
+</body>
+</html>
